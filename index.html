@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SafeMe – Your Personal Safety Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: {
+              950: '#091326',
+              900: '#0F1E3D',
+              800: '#162C56',
+              700: '#1E3A70',
+              600: '#274B8E',
+            },
+            sky: {
+              50: '#F0F9FF',
+              100: '#E0F2FE',
+              400: '#38BDF8',
+              500: '#0EA5E9',
+              600: '#0284C7',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #F1F5F9; color: #0F1E3D; margin: 0; }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+      70% { transform: scale(1); box-shadow: 0 0 0 22px rgba(220, 38, 38, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+    .sos-pulse { animation: pulse-ring 2s infinite; }
+    .fade-in { animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .leaflet-container { font-family: 'Inter', system-ui, sans-serif; z-index: 1; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- AUTH / WELCOME VIEW -->
+  <div id="auth-view" class="min-h-screen bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 bg-white rounded-3xl shadow-2xl overflow-hidden">
+      <!-- Left Hero Panel -->
+      <div class="lg:col-span-5 bg-gradient-to-br from-navy-900 via-navy-800 to-sky-600 text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-sky-400/15 blur-2xl"></div>
+        <div class="absolute -left-16 -bottom-16 w-56 h-56 rounded-full bg-sky-400/20 blur-2xl"></div>
+        <div class="relative z-10">
+          <div class="flex items-center gap-3 mb-8">
+            <div class="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur flex items-center justify-center border border-white/20 shadow-lg">
+              <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M18 3L5 8.5V17.5C5 25.6 10.55 32.95 18 35C25.45 32.95 31 25.6 31 17.5V8.5L18 3Z" fill="url(#shieldGradAuth)" stroke="#BAE6FD" stroke-width="1.5"/>
+                <path d="M12.5 18.5L16.2 22.2L24 14.2" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <defs>
+                  <linearGradient id="shieldGradAuth" x1="5" y1="3" x2="31" y2="35" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#38BDF8"/>
+                    <stop offset="1" stop-color="#0284C7"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-2xl font-extrabold tracking-tight">SafeMe</h1>
+              <p class="text-xs text-sky-200 font-medium">Personal Safety Companion</p>
+            </div>
+          </div>
+          <h2 class="text-3xl sm:text-4xl font-extrabold leading-tight mb-4">Stay Connected.<br/>Stay Prepared.<br/><span class="text-sky-300">Stay Safe.</span></h2>
+          <p class="text-sm text-sky-100/90 leading-relaxed mb-8">
+            Built for students, women, travellers, senior citizens, and everyday commuters. Instant SOS alerts, live location sharing, Safe Journey tracking, and verified nearby help in one place.
+          </p>
+        </div>
+        <div class="relative z-10 grid grid-cols-2 gap-3 text-xs">
+          <div class="bg-white/10 backdrop-blur rounded-xl p-3 border border-white/10">
+            <p class="font-semibold text-white">Permission-First GPS</p>
+            <p class="text-sky-100/80 mt-0.5">Location shared only when you approve</p>
+          </div>
+          <div class="bg-white/10 backdrop-blur rounded-xl p-3 border border-white/10">
+            <p class="font-semibold text-white">112 / 108 Ready</p>
+            <p class="text-sky-100/80 mt-0.5">One-tap emergency &amp; Safe Journey</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Auth Form Panel -->
+      <div class="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-center">
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex bg-slate-100 p-1 rounded-xl">
+            <button type="button" id="tab-login" class="auth-tab px-4 py-2 text-sm font-semibold rounded-lg bg-white text-navy-900 shadow-sm transition">Login</button>
+            <button type="button" id="tab-register" class="auth-tab px-4 py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-navy-900 transition">Register</button>
+            <button type="button" id="tab-forgot" class="auth-tab px-4 py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-navy-900 transition">Reset</button>
+          </div>
+          <button type="button" id="btn-demo-login" class="text-xs font-semibold text-sky-600 hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-3 py-2 rounded-xl transition">
+            Quick Demo Login
+          </button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="form-login" class="space-y-4">
+          <div>
+            <h3 class="text-xl font-bold text-navy-900">Welcome back</h3>
+            <p class="text-sm text-slate-500">Sign in to access your safety dashboard &amp; trusted circle.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email Address</label>
+            <input type="email" id="login-email" required placeholder="ananya@example.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+            <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none text-sm" />
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-500">Demo credentials pre-loaded via Quick Demo Login</span>
+            <button type="button" id="link-to-forgot" class="font-semibold text-sky-600 hover:underline">Forgot password?</button>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-navy-900 to-sky-600 hover:from-navy-800 hover:to-sky-500 text-white font-semibold text-sm shadow-lg shadow-sky-500/20 transition">
+            Sign In to SafeMe
+          </button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="form-register" class="space-y-3.5 hidden">
+          <div>
+            <h3 class="text-xl font-bold text-navy-900">Create your SafeMe account</h3>
+            <p class="text-sm text-slate-500">Set up your profile and emergency preferences in seconds.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+              <input type="text" id="reg-name" required placeholder="Ananya Sharma" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
+              <input type="tel" id="reg-phone" required placeholder="+91 98765 43210" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+              <input type="email" id="reg-email" required placeholder="ananya@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+              <input type="password" id="reg-password" required minlength="6" placeholder="Min 6 characters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+            </div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-2">
+            <p class="text-xs font-bold text-navy-900">Emergency Preferences</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="reg-pref-gps" checked class="rounded text-sky-600 focus:ring-sky-500" />
+                <span>Include GPS location in SOS alerts</span>
+              </label>
+              <div class="flex items-center gap-2">
+                <span class="text-slate-600">SOS Countdown:</span>
+                <select id="reg-pref-countdown" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold">
+                  <option value="3">3 sec</option>
+                  <option value="5" selected>5 sec</option>
+                  <option value="10">10 sec</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-navy-900 to-sky-600 hover:from-navy-800 hover:to-sky-500 text-white font-semibold text-sm shadow-lg shadow-sky-500/20 transition">
+            Create SafeMe Account
+          </button>
+        </form>
+
+        <!-- Forgot Password Form -->
+        <form id="form-forgot" class="space-y-4 hidden">
+          <div>
+            <h3 class="text-xl font-bold text-navy-900">Reset Password</h3>
+            <p class="text-sm text-slate-500">Enter your registered email to set a new local password (in-browser preview).</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Registered Email</label>
+            <input type="email" id="forgot-email" required placeholder="ananya@example.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">New Password</label>
+            <input type="password" id="forgot-new-password" required minlength="6" placeholder="Min 6 characters" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm transition">
+            Update Password
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col md:flex-row">
+    <!-- Desktop Sidebar -->
+    <aside class="hidden md:flex md:w-64 lg:w-72 bg-navy-900 text-white flex-col justify-between fixed inset-y-0 left-0 z-30 shadow-xl">
+      <div>
+        <div class="p-6 flex items-center gap-3 border-b border-white/10">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center">
+            <svg class="w-6 h-6" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M18 3L5 8.5V17.5C5 25.6 10.55 32.95 18 35C25.45 32.95 31 25.6 31 17.5V8.5L18 3Z" fill="url(#shieldGradSide)" stroke="#BAE6FD" stroke-width="1.5"/>
+              <path d="M12.5 18.5L16.2 22.2L24 14.2" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <defs>
+                <linearGradient id="shieldGradSide" x1="5" y1="3" x2="31" y2="35" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#38BDF8"/>
+                  <stop offset="1" stop-color="#0284C7"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div>
+            <span class="text-lg font-extrabold tracking-tight block leading-none">SafeMe</span>
+            <span class="text-[11px] text-sky-300 font-medium">Stay Connected. Stay Safe.</span>
+          </div>
+        </div>
+
+        <nav class="p-4 space-y-1.5" aria-label="Primary Navigation">
+          <button type="button" data-nav="home" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition bg-sky-500/20 text-sky-300">
+            <i data-lucide="home" class="w-5 h-5"></i><span>Home</span>
+          </button>
+          <button type="button" data-nav="journey" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-white/10 hover:text-white">
+            <i data-lucide="navigation" class="w-5 h-5"></i><span>Safe Journey</span>
+          </button>
+          <button type="button" data-nav="circle" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-white/10 hover:text-white">
+            <i data-lucide="users" class="w-5 h-5"></i><span>Trusted Circle</span>
+          </button>
+          <button type="button" data-nav="nearby" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-white/10 hover:text-white">
+            <i data-lucide="map-pin" class="w-5 h-5"></i><span>Nearby Help</span>
+          </button>
+          <button type="button" data-nav="profile" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-white/10 hover:text-white">
+            <i data-lucide="user-cog" class="w-5 h-5"></i><span>Profile &amp; Settings</span>
+          </button>
+        </nav>
+
+        <div class="px-4 pt-2 space-y-1.5 border-t border-white/10 mt-2">
+          <p class="px-4 pt-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Safety Tools</p>
+          <button type="button" data-nav="live" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold transition text-slate-300 hover:bg-white/10 hover:text-white">
+            <i data-lucide="radio" class="w-4 h-4 text-sky-400"></i><span>Live Location Sharing</span>
+          </button>
+          <button type="button" data-nav="checkin" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold transition text-slate-300 hover:bg-white/10 hover:text-white">
+            <i data-lucide="clock" class="w-4 h-4 text-emerald-400"></i><span>Safety Check-In</span>
+          </button>
+          <button type="button" data-nav="history" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold transition text-slate-300 hover:bg-white/10 hover:text-white">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-red-400"></i><span>SOS Alert History</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-white/10">
+        <button type="button" id="sidebar-sos-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-extrabold text-sm shadow-lg shadow-red-600/30 flex items-center justify-center gap-2 transition sos-pulse">
+          <i data-lucide="siren" class="w-5 h-5"></i><span>TRIGGER SOS</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 md:pl-64 lg:pl-72 flex flex-col min-h-screen pb-24 md:pb-8">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="md:hidden w-9 h-9 rounded-xl bg-navy-900 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 36 36" fill="none">
+              <path d="M18 3L5 8.5V17.5C5 25.6 10.55 32.95 18 35C25.45 32.95 31 25.6 31 17.5V8.5L18 3Z" fill="#0EA5E9" stroke="#BAE6FD" stroke-width="1.5"/>
+              <path d="M12.5 18.5L16.2 22.2L24 14.2" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <h2 id="page-title" class="text-base sm:text-lg font-extrabold text-navy-900">Home Dashboard</h2>
+            <p id="header-mode-pill" class="text-[11px] font-semibold text-amber-700 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span>
+              Local Demo Mode (No SMS/Webhook Connected)
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button type="button" id="btn-header-sos" class="md:hidden px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-extrabold flex items-center gap-1 shadow-md">
+            <i data-lucide="siren" class="w-3.5 h-3.5"></i> SOS
+          </button>
+          <button type="button" id="btn-open-notifications" class="relative p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 transition" aria-label="Notifications">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span id="notif-badge" class="hidden absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+          <button type="button" data-nav="profile" class="nav-trigger hidden sm:flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 transition">
+            <div id="header-avatar" class="w-7 h-7 rounded-lg bg-gradient-to-br from-navy-900 to-sky-500 text-white text-xs font-bold flex items-center justify-center">U</div>
+            <span id="header-user-name" class="text-xs font-semibold text-navy-900">User</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <main class="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6">
+
+        <!-- 1. HOME DASHBOARD -->
+        <section id="view-home" class="app-view fade-in space-y-6">
+          <!-- Welcome + SOS Hero -->
+          <div class="bg-gradient-to-br from-navy-900 via-navy-800 to-sky-700 rounded-3xl p-6 sm:p-8 text-white shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-7 space-y-3">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-sky-200 text-xs font-semibold">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> SafeMe Protection Active
+              </span>
+              <h1 class="text-2xl sm:text-3xl font-extrabold">Hello, <span id="dash-user-name">User</span></h1>
+              <p class="text-sm text-sky-100/90 max-w-xl">
+                Your personal safety hub is ready. Trigger an SOS alert, share your live GPS location with your Trusted Circle, or start a Safe Journey anytime.
+              </p>
+              <div class="flex flex-wrap gap-2.5 pt-2">
+                <button type="button" data-nav="live" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold flex items-center gap-2 transition">
+                  <i data-lucide="radio" class="w-4 h-4 text-sky-300"></i> Live Location
+                </button>
+                <button type="button" data-nav="checkin" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-semibold flex items-center gap-2 transition shadow-md">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i> Safety Check-In
+                </button>
+                <a href="tel:112" class="px-4 py-2.5 rounded-xl bg-white text-navy-900 hover:bg-sky-50 text-xs font-bold flex items-center gap-2 transition">
+                  <i data-lucide="phone-call" class="w-4 h-4 text-red-600"></i> Call 112
+                </a>
+              </div>
+            </div>
+            <div class="lg:col-span-5 flex flex-col items-center justify-center">
+              <button type="button" id="dash-sos-btn" class="w-40 h-40 sm:w-44 sm:h-44 rounded-full bg-gradient-to-br from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-white shadow-2xl border-4 border-white/30 flex flex-col items-center justify-center gap-1.5 transition transform hover:scale-105 sos-pulse">
+                <i data-lucide="siren" class="w-10 h-10"></i>
+                <span class="text-2xl font-extrabold tracking-wider">SOS</span>
+                <span class="text-[11px] font-medium text-red-100">Tap for Emergency</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Status Cards Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Current Location Card -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center"><i data-lucide="map-pin" class="w-5 h-5"></i></span>
+                  <span id="dash-loc-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Not Granted</span>
+                </div>
+                <h3 class="font-bold text-sm text-navy-900">Current Location</h3>
+                <p id="dash-loc-text" class="text-xs text-slate-500 mt-1">Location permission required to read your GPS coordinates.</p>
+              </div>
+              <button type="button" id="dash-enable-loc-btn" class="mt-4 w-full py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold transition">
+                Enable Location
+              </button>
+            </div>
+
+            <!-- Trusted Circle Summary -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="users" class="w-5 h-5"></i></span>
+                  <span id="dash-contacts-count" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">0 Contacts</span>
+                </div>
+                <h3 class="font-bold text-sm text-navy-900">Trusted Circle</h3>
+                <p id="dash-primary-contact" class="text-xs text-slate-500 mt-1">No primary emergency contact set.</p>
+              </div>
+              <button type="button" data-nav="circle" class="mt-4 w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 text-xs font-semibold transition">
+                Manage Circle
+              </button>
+            </div>
+
+            <!-- Safe Journey Status -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="navigation" class="w-5 h-5"></i></span>
+                  <span id="dash-journey-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Idle</span>
+                </div>
+                <h3 class="font-bold text-sm text-navy-900">Safe Journey</h3>
+                <p id="dash-journey-text" class="text-xs text-slate-500 mt-1">No active trip. Plan a monitored route with ETA alerts.</p>
+              </div>
+              <button type="button" data-nav="journey" class="mt-4 w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 text-xs font-semibold transition">
+                Open Safe Journey
+              </button>
+            </div>
+
+            <!-- Safety Check-In Status -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="clock" class="w-5 h-5"></i></span>
+                  <span id="dash-checkin-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">None</span>
+                </div>
+                <h3 class="font-bold text-sm text-navy-900">Safety Check-In</h3>
+                <p id="dash-checkin-text" class="text-xs text-slate-500 mt-1">No check-in scheduled right now.</p>
+              </div>
+              <button type="button" data-nav="checkin" class="mt-4 w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition">
+                Schedule / Check In
+              </button>
+            </div>
+          </div>
+
+          <!-- Nearby Emergency Helplines + Recent Activity -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/70 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-base text-navy-900">Emergency Helplines (India)</h3>
+                <button type="button" data-nav="nearby" class="text-xs font-semibold text-sky-600 hover:underline">Nearby Map →</button>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <a href="tel:112" class="p-3.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-100 transition flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-lg bg-red-600 text-white flex items-center justify-center font-extrabold text-xs">112</div>
+                  <div><p class="text-xs font-bold text-navy-900">National ERSS</p><p class="text-[11px] text-slate-500">All Emergencies</p></div>
+                </a>
+                <a href="tel:100" class="p-3.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-100 transition flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-lg bg-navy-900 text-white flex items-center justify-center font-extrabold text-xs">100</div>
+                  <div><p class="text-xs font-bold text-navy-900">Police</p><p class="text-[11px] text-slate-500">Law Enforcement</p></div>
+                </a>
+                <a href="tel:108" class="p-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 transition flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-extrabold text-xs">108</div>
+                  <div><p class="text-xs font-bold text-navy-900">Ambulance</p><p class="text-[11px] text-slate-500">Medical EMRI</p></div>
+                </a>
+                <a href="tel:1091" class="p-3.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-100 transition flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-lg bg-purple-600 text-white flex items-center justify-center font-extrabold text-xs">1091</div>
+                  <div><p class="text-xs font-bold text-navy-900">Women Help</p><p class="text-[11px] text-slate-500">24/7 Helpline</p></div>
+                </a>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/70 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-base text-navy-900">Recent Activity &amp; Alerts</h3>
+                <button type="button" data-nav="history" class="text-xs font-semibold text-sky-600 hover:underline">Alert History →</button>
+              </div>
+              <div id="dash-activity-list" class="space-y-2.5 max-h-60 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. SAFE JOURNEY -->
+        <section id="view-journey" class="app-view hidden fade-in space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/70 space-y-4">
+              <div>
+                <h3 class="text-lg font-extrabold text-navy-900">Plan a Safe Journey</h3>
+                <p class="text-xs text-slate-500">Set your route and expected arrival time. SafeMe will remind you if you don't check in on time.</p>
+              </div>
+              <form id="form-journey" class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Starting Location</label>
+                  <input type="text" id="journey-start" required placeholder="e.g., University Main Gate, Vijayawada" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Destination</label>
+                  <input type="text" id="journey-dest" required placeholder="e.g., Benz Circle Hostel" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Expected Arrival Time</label>
+                  <input type="datetime-local" id="journey-eta" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">Notify Trusted Contacts</label>
+                  <div id="journey-contacts-select" class="space-y-1.5 max-h-36 overflow-y-auto p-2.5 rounded-xl bg-slate-50 border border-slate-200"></div>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-navy-900 to-sky-600 text-white font-bold text-sm shadow-md hover:opacity-95 transition">
+                  Start Safe Journey
+                </button>
+              </form>
+            </div>
+
+            <div class="lg:col-span-7 space-y-4">
+              <div id="active-journey-card" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/70"></div>
+              <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/70">
+                <h4 class="font-bold text-sm text-navy-900 mb-3">Past Safe Journeys</h4>
+                <div id="past-journeys-list" class="space-y-2.5"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. TRUSTED CIRCLE -->
+        <section id="view-circle" class="app-view hidden fade-in space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/70">
+            <div>
+              <h3 class="text-lg font-extrabold text-navy-900">Trusted Circle</h3>
+              <p class="text-xs text-slate-500">People who receive your SOS alerts, Safe Journey updates, and live location links.</p>
+            </div>
+            <button type="button" id="btn-add-contact-modal" class="px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold flex items-center gap-2 self-start sm:self-auto transition">
+              <i data-lucide="user-plus" class="w-4 h-4"></i> Add Trusted Contact
+            </button>
+          </div>
+          <div id="contacts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- 4. NEARBY HELP -->
+        <section id="view-nearby" class="app-view hidden fade-in space-y-5">
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-lg font-extrabold text-navy-900">Nearby Emergency Support</h3>
+              <p class="text-xs text-slate-500">Uses your granted GPS coordinates &amp; OpenStreetMap Overpass API to find real hospitals, police stations, and pharmacies nearby.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-nearby-locate" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="crosshair" class="w-4 h-4"></i> Use My Location
+              </button>
+              <button type="button" id="btn-nearby-refresh" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh Nearby
+              </button>
+            </div>
+          </div>
+
+          <!-- Category Filter Pills -->
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-nearby-cat="all" class="nearby-cat-btn px-4 py-2 rounded-xl text-xs font-bold bg-navy-900 text-white transition">All Services</button>
+            <button type="button" data-nearby-cat="hospital" class="nearby-cat-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">Hospitals</button>
+            <button type="button" data-nearby-cat="police" class="nearby-cat-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">Police Stations</button>
+            <button type="button" data-nearby-cat="pharmacy" class="nearby-cat-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">Pharmacies</button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 bg-white rounded-2xl p-3 shadow-sm border border-slate-200/70">
+              <div id="nearby-map" class="w-full h-[380px] rounded-xl bg-slate-100"></div>
+            </div>
+            <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="font-bold text-sm text-navy-900">Verified Nearby Places</h4>
+                <span id="nearby-status-text" class="text-[11px] font-semibold text-slate-500">Awaiting GPS</span>
+              </div>
+              <div id="nearby-places-list" class="space-y-3 max-h-[340px] overflow-y-auto pr-1 flex-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. LIVE LOCATION SHARING -->
+        <section id="view-live" class="app-view hidden fade-in space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/70 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-navy-900">Live Location Sharing</h3>
+                <span id="live-status-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">Inactive</span>
+              </div>
+              <p class="text-xs text-slate-500">Location is only accessed when you grant permission. Sharing automatically stops when the timer ends.</p>
+
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Sharing Duration</label>
+                  <select id="live-duration" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium">
+                    <option value="15">15 Minutes</option>
+                    <option value="30" selected>30 Minutes</option>
+                    <option value="60">1 Hour</option>
+                    <option value="120">2 Hours</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">Share With Trusted Contacts</label>
+                  <div id="live-contacts-select" class="space-y-1.5 max-h-36 overflow-y-auto p-2.5 rounded-xl bg-slate-50 border border-slate-200"></div>
+                </div>
+              </div>
+
+              <div id="live-timer-box" class="hidden p-4 rounded-xl bg-sky-50 border border-sky-200 text-center">
+                <p class="text-xs font-semibold text-sky-700">Sharing Active — Time Remaining</p>
+                <p id="live-countdown" class="text-2xl font-extrabold text-navy-900 mt-1">30:00</p>
+                <p id="live-coords-readout" class="text-[11px] text-slate-600 mt-1"></p>
+              </div>
+
+              <div class="flex gap-2.5">
+                <button type="button" id="btn-start-sharing" class="flex-1 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm transition">
+                  Start Sharing
+                </button>
+                <button type="button" id="btn-stop-sharing" disabled class="flex-1 py-3 rounded-xl bg-slate-200 text-slate-500 font-bold text-sm transition disabled:opacity-50">
+                  Stop Sharing
+                </button>
+              </div>
+              <button type="button" id="btn-copy-live-link" class="w-full py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-navy-900 flex items-center justify-center gap-2 transition">
+                <i data-lucide="copy" class="w-4 h-4"></i> Copy Map Coordinates Link
+              </button>
+            </div>
+
+            <div class="lg:col-span-7 bg-white rounded-2xl p-3 shadow-sm border border-slate-200/70">
+              <div id="live-map" class="w-full h-[400px] rounded-xl bg-slate-100"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. SAFETY CHECK-IN -->
+        <section id="view-checkin" class="app-view hidden fade-in space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/70 space-y-4">
+              <h3 class="text-lg font-extrabold text-navy-900">Schedule Safety Check-In</h3>
+              <p class="text-xs text-slate-500">Set a timer for when you expect to be safe. If you miss a check-in, SafeMe alerts you to notify your Trusted Circle.</p>
+              <form id="form-checkin" class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Check-In Label / Activity</label>
+                  <input type="text" id="checkin-note" required placeholder="e.g., Evening walk / Cab ride home" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-sky-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Remind Me In</label>
+                  <select id="checkin-minutes" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">
+                    <option value="1">1 Minute (Quick Test)</option>
+                    <option value="15" selected>15 Minutes</option>
+                    <option value="30">30 Minutes</option>
+                    <option value="60">1 Hour</option>
+                  </select>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition">
+                  Schedule Check-In
+                </button>
+              </form>
+            </div>
+            <div class="lg:col-span-7 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/70" id="checkin-status-panel"></div>
+          </div>
+        </section>
+
+        <!-- 7. SOS ALERT HISTORY -->
+        <section id="view-history" class="app-view hidden fade-in space-y-5">
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-extrabold text-navy-900">Emergency Alert History</h3>
+              <p class="text-xs text-slate-500">Complete audit log distinguishing simulated demo alerts from external webhook dispatches.</p>
+            </div>
+            <button type="button" id="btn-clear-history" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 self-start">
+              Clear Demo Logs
+            </button>
+          </div>
+          <div id="sos-history-list" class="space-y-3"></div>
+        </section>
+
+        <!-- 8. PROFILE, PRIVACY & SETTINGS -->
+        <section id="view-profile" class="app-view hidden fade-in space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-6 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/70 space-y-4">
+              <h3 class="text-lg font-extrabold text-navy-900">Profile &amp; Emergency Preferences</h3>
+              <form id="form-profile" class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                  <input type="text" id="prof-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
+                    <input type="tel" id="prof-phone" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                    <input type="email" id="prof-email" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50" readonly />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">SOS Countdown</label>
+                    <select id="prof-countdown" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">
+                      <option value="3">3 seconds</option>
+                      <option value="5">5 seconds</option>
+                      <option value="10">10 seconds</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Optional Alert Webhook URL</label>
+                    <input type="url" id="prof-webhook" placeholder="https://your-supabase-edge-fn..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  </div>
+                </div>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold transition">
+                  Save Profile &amp; Preferences
+                </button>
+              </form>
+            </div>
+
+            <div class="lg:col-span-6 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/70 space-y-4">
+              <h3 class="text-lg font-extrabold text-navy-900">Privacy &amp; Permission Controls</h3>
+              <div class="space-y-3 text-sm">
+                <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 cursor-pointer">
+                  <div>
+                    <p class="font-semibold text-navy-900 text-xs">Include GPS Location in SOS</p>
+                    <p class="text-[11px] text-slate-500">Only attaches coordinates when browser permission is granted</p>
+                  </div>
+                  <input type="checkbox" id="set-gps-sos" class="w-4 h-4 text-sky-600 rounded" />
+                </label>
+                <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 cursor-pointer">
+                  <div>
+                    <p class="font-semibold text-navy-900 text-xs">Check-In &amp; Journey Reminders</p>
+                    <p class="text-[11px] text-slate-500">Show in-app notifications for overdue check-ins</p>
+                  </div>
+                  <input type="checkbox" id="set-reminders" class="w-4 h-4 text-sky-600 rounded" />
+                </label>
+                <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 cursor-pointer">
+                  <div>
+                    <p class="font-semibold text-navy-900 text-xs">Restrict Location to Primary Contact Only</p>
+                    <p class="text-[11px] text-slate-500">Limits default sharing to your primary emergency contact</p>
+                  </div>
+                  <input type="checkbox" id="set-primary-only" class="w-4 h-4 text-sky-600 rounded" />
+                </label>
+              </div>
+              <div class="flex flex-wrap gap-3 pt-2">
+                <button type="button" id="btn-privacy-policy" class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-navy-900 transition">
+                  View Privacy Policy
+                </button>
+                <button type="button" id="btn-supabase-schema" class="px-4 py-2.5 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-xs font-semibold text-sky-800 transition">
+                  Supabase SQL Schema
+                </button>
+                <button type="button" id="btn-logout" class="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex items-center justify-around py-2 px-1 shadow-lg" aria-label="Mobile Navigation">
+      <button type="button" data-nav="home" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 text-sky-600">
+        <i data-lucide="home" class="w-5 h-5"></i><span class="text-[10px] font-bold">Home</span>
+      </button>
+      <button type="button" data-nav="journey" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 text-slate-500">
+        <i data-lucide="navigation" class="w-5 h-5"></i><span class="text-[10px] font-semibold">Journey</span>
+      </button>
+      <button type="button" data-nav="circle" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 text-slate-500">
+        <i data-lucide="users" class="w-5 h-5"></i><span class="text-[10px] font-semibold">Circle</span>
+      </button>
+      <button type="button" data-nav="nearby" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 text-slate-500">
+        <i data-lucide="map-pin" class="w-5 h-5"></i><span class="text-[10px] font-semibold">Nearby</span>
+      </button>
+      <button type="button" data-nav="profile" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 text-slate-500">
+        <i data-lucide="user-cog" class="w-5 h-5"></i><span class="text-[10px] font-semibold">Profile</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- SOS CONFIRMATION MODAL -->
+  <div id="modal-sos" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl text-center space-y-5 fade-in">
+      <div class="w-16 h-16 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+        <i data-lucide="siren" class="w-8 h-8"></i>
+      </div>
+      <div>
+        <span id="sos-modal-badge" class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold mb-2">Simulated Demo Mode</span>
+        <h3 class="text-xl font-extrabold text-navy-900">Emergency SOS Confirmation</h3>
+        <p class="text-xs text-slate-500 mt-1">Alert will trigger in <span id="sos-countdown-num" class="font-extrabold text-red-600 text-base">5</span> seconds.</p>
+      </div>
+      <div id="sos-modal-loc-status" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+        Checking GPS location permission...
+      </div>
+      <div class="flex flex-col gap-2.5">
+        <button type="button" id="btn-sos-send-now" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-sm transition">
+          Trigger SOS Immediately
+        </button>
+        <a href="tel:112" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition">
+          <i data-lucide="phone-call" class="w-4 h-4"></i> Call Local Emergency (112)
+        </a>
+        <button type="button" id="btn-sos-cancel" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          Cancel SOS
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT CONTACT MODAL -->
+  <div id="modal-contact" class="hidden fixed inset-0 z-50 bg-navy-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-contact-title" class="text-lg font-extrabold text-navy-900">Add Trusted Contact</h3>
+        <button type="button" id="btn-close-contact-modal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-contact" class="space-y-3.5">
+        <input type="hidden" id="contact-edit-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Contact Name</label>
+          <input type="text" id="contact-name" required placeholder="e.g., Priya Sharma" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
+          <input type="tel" id="contact-phone" required placeholder="+91 98765 00001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Relationship</label>
+          <select id="contact-relation" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">
+            <option value="Mother">Mother</option>
+            <option value="Father">Father</option>
+            <option value="Sibling">Sibling</option>
+            <option value="Friend">Friend</option>
+            <option value="Spouse / Partner">Spouse / Partner</option>
+            <option value="Guardian / Colleague">Guardian / Colleague</option>
+          </select>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-semibold text-navy-900 cursor-pointer">
+          <input type="checkbox" id="contact-primary" class="rounded text-sky-600" />
+          <span>Mark as Primary Emergency Contact</span>
+        </label>
+        <button type="submit" class="w-full py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm transition">
+          Save Trusted Contact
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS DRAWER -->
+  <div id="modal-notifications" class="hidden fixed inset-0 z-50 bg-navy-950/50 backdrop-blur-sm flex justify-end">
+    <div class="bg-white w-full max-w-md h-full p-6 shadow-2xl flex flex-col fade-in">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+        <div>
+          <h3 class="text-lg font-extrabold text-navy-900">Notification Centre</h3>
+          <p class="text-xs text-slate-500">SOS updates, journey &amp; check-in alerts</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-mark-all-read" class="text-xs font-semibold text-sky-600 hover:underline">Mark all read</button>
+          <button type="button" id="btn-close-notifications" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+      <div id="notifications-list" class="flex-1 overflow-y-auto py-4 space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- SUPABASE SCHEMA MODAL -->
+  <div id="modal-schema" class="hidden fixed inset-0 z-50 bg-navy-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-navy-900">Supabase PostgreSQL Schema &amp; RLS</h3>
+          <p class="text-xs text-slate-500">All 7 tables with Row Level Security policies included in this single file.</p>
+        </div>
+        <button type="button" id="btn-close-schema" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <pre id="supabase-sql-code" class="bg-navy-950 text-sky-100 text-[11px] p-4 rounded-2xl overflow-auto max-h-80 leading-relaxed font-mono">-- SafeMe Supabase PostgreSQL Schema with Row Level Security (RLS)
+create extension if not exists "pgcrypto";
+
+create table if not exists public.user_profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null,
+  phone_number text not null,
+  email text not null,
+  sos_countdown_seconds int not null default 5,
+  include_gps_in_sos boolean not null default true,
+  restrict_location_to_primary boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.trusted_contacts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null,
+  phone_number text not null,
+  relationship text not null,
+  is_primary boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.emergency_alerts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  latitude double precision,
+  longitude double precision,
+  status text not null check (status in ('demo_logged', 'pending', 'delivered', 'failed')),
+  recipient_snapshot jsonb not null default '[]'::jsonb,
+  triggered_at timestamptz not null default now()
+);
+
+create table if not exists public.safe_journeys (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  start_location text not null,
+  destination text not null,
+  expected_arrival timestamptz not null,
+  status text not null default 'active' check (status in ('active', 'completed', 'overdue', 'cancelled')),
+  notified_contact_ids uuid[] not null default '{}',
+  created_at timestamptz not null default now(),
+  completed_at timestamptz
+);
+
+create table if not exists public.safety_check_ins (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  note text not null,
+  due_at timestamptz not null,
+  status text not null default 'scheduled' check (status in ('scheduled', 'safe', 'missed', 'cancelled')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null,
+  body text not null,
+  category text not null,
+  is_read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.location_sharing_sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  latitude double precision not null,
+  longitude double precision not null,
+  shared_with_contact_ids uuid[] not null default '{}',
+  expires_at timestamptz not null,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+alter table public.user_profiles enable row level security;
+alter table public.trusted_contacts enable row level security;
+alter table public.emergency_alerts enable row level security;
+alter table public.safe_journeys enable row level security;
+alter table public.safety_check_ins enable row level security;
+alter table public.notifications enable row level security;
+alter table public.location_sharing_sessions enable row level security;
+
+create policy "Users manage own profile" on public.user_profiles for all using (auth.uid() = id) with check (auth.uid() = id);
+create policy "Users manage own contacts" on public.trusted_contacts for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Users manage own alerts" on public.emergency_alerts for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Users manage own journeys" on public.safe_journeys for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Users manage own checkins" on public.safety_check_ins for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Users manage own notifications" on public.notifications for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Users manage own location sessions" on public.location_sharing_sessions for all using (auth.uid() = user_id) with check (auth.uid() = user_id);</pre>
+      <div class="flex flex-wrap gap-2.5">
+        <button type="button" id="btn-copy-schema" class="flex-1 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold transition">Copy SQL Schema</button>
+        <button type="button" id="btn-download-schema" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">Download .sql</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRIVACY POLICY MODAL -->
+  <div id="modal-privacy" class="hidden fixed inset-0 z-50 bg-navy-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-navy-900">SafeMe Privacy Policy</h3>
+        <button type="button" id="btn-close-privacy" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="text-xs text-slate-600 space-y-2.5 leading-relaxed max-h-80 overflow-y-auto pr-1">
+        <p><strong>1. Permission-Gated Location:</strong> SafeMe never accesses or transmits your GPS coordinates without explicit browser permission.</p>
+        <p><strong>2. Time-Limited Sharing:</strong> Live location sessions expire automatically when your chosen duration ends or when you tap Stop Sharing.</p>
+        <p><strong>3. Honest Alert Status:</strong> Simulated demo alerts are stored locally in your browser. External notifications are only marked delivered when a configured webhook confirms receipt.</p>
+        <p><strong>4. Data Isolation:</strong> In production Supabase deployments, Row Level Security (RLS) restricts every table (`user_profiles`, `trusted_contacts`, `emergency_alerts`, `safe_journeys`, `location_sharing_sessions`) to `auth.uid() = user_id`.</p>
+      </div>
+      <button type="button" id="btn-accept-privacy" class="w-full py-2.5 rounded-xl bg-navy-900 text-white text-xs font-bold">Close</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'safeme_app_state_v1';
+      const DEFAULT_CENTER = [16.5062, 80.6480]; // Vijayawada, Andhra Pradesh
+      const ARCGIS_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+
+      let state = {
+        users: [],
+        currentUser: null,
+        contacts: [],
+        alerts: [],
+        journeys: [],
+        activeJourney: null,
+        checkIn: null,
+        notifications: [],
+        settings: {
+          gpsInSos: true,
+          reminders: true,
+          primaryOnly: false,
+          sosCountdown: 5,
+          webhookUrl: ''
+        },
+        location: {
+          granted: false,
+          lat: null,
+          lng: null,
+          accuracy: null,
+          updatedAt: null
+        },
+        sharing: {
+          active: false,
+          endsAt: null,
+          contactIds: []
+        },
+        nearby: {
+          category: 'all',
+          places: [],
+          loading: false,
+          error: null
+        }
+      };
+
+      let liveMap = null;
+      let liveMarker = null;
+      let nearbyMap = null;
+      let nearbyLayerGroup = null;
+      let sosCountdownInterval = null;
+      let sharingInterval = null;
+      let journeyInterval = null;
+      let checkInInterval = null;
+      let currentView = 'home';
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = { ...state, ...parsed };
+            state.nearby = { category: 'all', places: [], loading: false, error: null };
+          }
+        } catch (e) { /* storage blocked */ }
+      }
+
+      function saveState() {
+        try {
+          const toSave = { ...state, nearby: { category: state.nearby.category, places: [], loading: false, error: null } };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+        } catch (e) { /* storage blocked */ }
+      }
+
+      function showToast(msg, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const colors = {
+          info: 'bg-navy-900 text-white border-sky-400',
+          success: 'bg-emerald-700 text-white border-emerald-400',
+          warning: 'bg-amber-600 text-white border-amber-300',
+          error: 'bg-red-600 text-white border-red-300'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border-l-4 text-xs font-semibold flex items-center justify-between gap-2 fade-in ${colors[type] || colors.info}`;
+        el.innerHTML = `<span>${escapeHtml(msg)}</span><button type="button" class="opacity-75 hover:opacity-100">✕</button>`;
+        el.querySelector('button').addEventListener('click', () => el.remove());
+        container.appendChild(el);
+        setTimeout(() => { if (el.parentNode) el.remove(); }, 4200);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      function addNotification(title, body, category = 'system') {
+        state.notifications.unshift({
+          id: 'n_' + Date.now() + Math.random().toString(36).slice(2, 6),
+          title,
+          body,
+          category,
+          read: false,
+          createdAt: new Date().toISOString()
+        });
+        saveState();
+        renderNotifications();
+      }
+
+      function seedDemoUser() {
+        const demoEmail = 'ananya.demo@safeme.app';
+        let user = state.users.find(u => u.email === demoEmail);
+        if (!user) {
+          user = {
+            id: 'u_demo_1',
+            name: 'Ananya Sharma',
+            phone: '+91 98765 43210',
+            email: demoEmail,
+            password: 'password123'
+          };
+          state.users.push(user);
+        }
+        state.currentUser = user;
+        if (state.contacts.length === 0) {
+          state.contacts = [
+            { id: 'c_1', name: 'Lakshmi Sharma', phone: '+91 98480 11223', relation: 'Mother', isPrimary: true },
+            { id: 'c_2', name: 'Rohan Verma', phone: '+91 99890 44556', relation: 'Sibling', isPrimary: false },
+            { id: 'c_3', name: 'Sneha Reddy', phone: '+91 97010 77889', relation: 'Friend', isPrimary: false }
+          ];
+        }
+        if (state.notifications.length === 0) {
+          addNotification('Welcome to SafeMe', 'Add or verify your Trusted Circle and test a Safe Journey.', 'system');
+        }
+        saveState();
+        enterApp();
+        showToast('Signed in with Demo Account (Local Demo Mode)', 'success');
+      }
+
+      function enterApp() {
+        document.getElementById('auth-view').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        syncAllUI();
+        switchView('home');
+      }
+
+      function logout() {
+        state.currentUser = null;
+        stopSharing(true);
+        saveState();
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('auth-view').classList.remove('hidden');
+        showToast('Logged out safely.', 'info');
+      }
+
+      function switchView(viewName) {
+        currentView = viewName;
+        document.querySelectorAll('.app-view').forEach(v => v.classList.add('hidden'));
+        const target = document.getElementById('view-' + viewName);
+        if (target) target.classList.remove('hidden');
+
+        const titles = {
+          home: 'Home Dashboard',
+          journey: 'Safe Journey',
+          circle: 'Trusted Circle',
+          nearby: 'Nearby Help',
+          profile: 'Profile & Privacy Settings',
+          live: 'Live Location Sharing',
+          checkin: 'Safety Check-In',
+          history: 'Emergency Alert History'
+        };
+        document.getElementById('page-title').textContent = titles[viewName] || 'SafeMe';
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.nav === viewName;
+          btn.classList.toggle('bg-sky-500/20', active);
+          btn.classList.toggle('text-sky-300', active);
+          btn.classList.toggle('text-slate-300', !active);
+        });
+        document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+          const active = btn.dataset.nav === viewName;
+          btn.classList.toggle('text-sky-600', active);
+          btn.classList.toggle('text-slate-500', !active);
+        });
+
+        if (viewName === 'live') {
+          setTimeout(() => initLiveMap(), 60);
+        }
+        if (viewName === 'nearby') {
+          setTimeout(() => initNearbyMap(), 60);
+        }
+        lucide.createIcons();
+      }
+
+      function requestUserLocation(onSuccess) {
+        if (!navigator.geolocation) {
+          showToast('Geolocation is not supported by this browser.', 'error');
+          return;
+        }
+        showToast('Requesting GPS permission...', 'info');
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            state.location = {
+              granted: true,
+              lat: Number(pos.coords.latitude.toFixed(6)),
+              lng: Number(pos.coords.longitude.toFixed(6)),
+              accuracy: Math.round(pos.coords.accuracy),
+              updatedAt: new Date().toISOString()
+            };
+            saveState();
+            renderDashboard();
+            updateLiveMapMarker();
+            if (onSuccess) onSuccess(state.location);
+            showToast('GPS location updated.', 'success');
+          },
+          err => {
+            showToast('Location permission denied or unavailable: ' + err.message, 'warning');
+            renderDashboard();
+          },
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      }
+
+      // MAPS
+      function initLiveMap() {
+        const center = state.location.granted ? [state.location.lat, state.location.lng] : DEFAULT_CENTER;
+        if (!liveMap) {
+          liveMap = L.map('live-map').setView(center, 14);
+          L.tileLayer(ARCGIS_TILES, { attribution: 'Tiles &copy; Esri', maxZoom: 19 }).addTo(liveMap);
+        }
+        liveMap.invalidateSize();
+        updateLiveMapMarker();
+      }
+
+      function updateLiveMapMarker() {
+        if (!liveMap) return;
+        const pos = state.location.granted ? [state.location.lat, state.location.lng] : DEFAULT_CENTER;
+        if (liveMarker) liveMap.removeLayer(liveMarker);
+        const label = state.location.granted
+          ? `Your Live GPS (${state.location.lat}, ${state.location.lng})`
+          : 'Default Map Center (Vijayawada, AP — Enable GPS for live position)';
+        liveMarker = L.marker(pos).addTo(liveMap).bindPopup(label).openPopup();
+        liveMap.setView(pos, 14);
+      }
+
+      function initNearbyMap() {
+        const center = state.location.granted ? [state.location.lat, state.location.lng] : DEFAULT_CENTER;
+        if (!nearbyMap) {
+          nearbyMap = L.map('nearby-map').setView(center, 14);
+          L.tileLayer(ARCGIS_TILES, { attribution: 'Tiles &copy; Esri', maxZoom: 19 }).addTo(nearbyMap);
+          nearbyLayerGroup = L.layerGroup().addTo(nearbyMap);
+        }
+        nearbyMap.invalidateSize();
+        renderNearbyPlaces();
+      }
+
+      function haversineKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      async function fetchNearbyFromOverpass(lat, lng) {
+        state.nearby.loading = true;
+        state.nearby.error = null;
+        renderNearbyPlaces();
+        const query = `[out:json][timeout:15];(node["amenity"~"hospital|police|pharmacy"](around:5000,${lat},${lng});way["amenity"~"hospital|police|pharmacy"](around:5000,${lat},${lng}););out center 40;`;
+        try {
+          const res = await fetch('https://overpass-api.de/api/interpreter', {
+            method: 'POST',
+            body: 'data=' + encodeURIComponent(query)
+          });
+          if (!res.ok) throw new Error('Overpass API returned HTTP ' + res.status);
+          const data = await res.json();
+          const items = (data.elements || []).map(el => {
+            const pLat = el.lat || (el.center && el.center.lat);
+            const pLng = el.lon || (el.center && el.center.lon);
+            const tags = el.tags || {};
+            if (!pLat || !pLng || !tags.name) return null;
+            return {
+              id: el.id,
+              name: tags.name,
+              type: tags.amenity,
+              address: [tags['addr:street'], tags['addr:suburb'], tags['addr:city']].filter(Boolean).join(', ') || 'Address not listed in OSM',
+              phone: tags.phone || tags['contact:phone'] || null,
+              lat: pLat,
+              lng: pLng,
+              distanceKm: haversineKm(lat, lng, pLat, pLng)
+            };
+          }).filter(Boolean).sort((a, b) => a.distanceKm - b.distanceKm);
+          state.nearby.places = items;
+          state.nearby.loading = false;
+          renderNearbyPlaces();
+        } catch (err) {
+          state.nearby.loading = false;
+          state.nearby.error = 'Could not fetch live Overpass places: ' + err.message;
+          renderNearbyPlaces();
+        }
+      }
+
+      function renderNearbyPlaces() {
+        const listEl = document.getElementById('nearby-places-list');
+        const statusEl = document.getElementById('nearby-status-text');
+        if (!state.location.granted) {
+          statusEl.textContent = 'GPS Permission Required';
+          listEl.innerHTML = `
+            <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 text-xs text-navy-900 space-y-2">
+              <p class="font-bold">Location access is required for Nearby Help</p>
+              <p class="text-slate-600">SafeMe never displays invented nearby places. Tap <strong>Use My Location</strong> to query real hospitals, police stations, and pharmacies around you.</p>
+            </div>`;
+          return;
+        }
+        if (state.nearby.loading) {
+          statusEl.textContent = 'Querying OpenStreetMap...';
+          listEl.innerHTML = `<p class="text-xs text-slate-500 p-4 text-center">Loading verified nearby places within 5 km...</p>`;
+          return;
+        }
+        if (state.nearby.error) {
+          statusEl.textContent = 'Service Unavailable';
+          listEl.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">${escapeHtml(state.nearby.error)}</div>`;
+          return;
+        }
+        const filtered = state.nearby.places.filter(p => state.nearby.category === 'all' || p.type === state.nearby.category);
+        statusEl.textContent = `${filtered.length} real places found`;
+        if (nearbyLayerGroup && nearbyMap) {
+          nearbyLayerGroup.clearLayers();
+          L.circleMarker([state.location.lat, state.location.lng], { radius: 8, color: '#0284C7', fillColor: '#38BDF8', fillOpacity: 0.9 }).addTo(nearbyLayerGroup).bindPopup('You are here');
+          filtered.forEach(p => {
+            L.marker([p.lat, p.lng]).addTo(nearbyLayerGroup).bindPopup(`<strong>${escapeHtml(p.name)}</strong><br/>${escapeHtml(p.type)} • ${p.distanceKm.toFixed(2)} km`);
+          });
+          nearbyMap.setView([state.location.lat, state.location.lng], 13);
+        }
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-slate-500 p-4 text-center">No matching places returned within 5 km. Try "All Services" or refresh.</p>`;
+          return;
+        }
+        listEl.innerHTML = filtered.map(p => `
+          <div class="p-3.5 rounded-xl border border-slate-200 hover:border-sky-300 transition space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-sky-50 text-sky-700 mb-1">${escapeHtml(p.type)}</span>
+                <h5 class="text-xs font-bold text-navy-900">${escapeHtml(p.name)}</h5>
+                <p class="text-[11px] text-slate-500">${escapeHtml(p.address)}</p>
+              </div>
+              <span class="text-xs font-bold text-navy-900 shrink-0">${p.distanceKm.toFixed(2)} km</span>
+            </div>
+            <div class="flex gap-2 pt-1">
+              <a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-[11px] font-semibold">Navigate</a>
+              ${p.phone ? `<a href="tel:${escapeHtml(p.phone)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold">Call ${escapeHtml(p.phone)}</a>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // SOS FLOW
+      function openSosModal() {
+        const modal = document.getElementById('modal-sos');
+        modal.classList.remove('hidden');
+        const badge = document.getElementById('sos-modal-badge');
+        badge.textContent = state.settings.webhookUrl ? 'Webhook Configured' : 'Simulated Demo Mode (Local Log)';
+        const locEl = document.getElementById('sos-modal-loc-status');
+        if (state.location.granted) {
+          locEl.textContent = `GPS Ready: ${state.location.lat}, ${state.location.lng} (±${state.location.accuracy}m)`;
+        } else {
+          locEl.textContent = 'GPS not yet granted. Requesting permission...';
+          if (state.settings.gpsInSos) requestUserLocation(() => {
+            locEl.textContent = `GPS Ready: ${state.location.lat}, ${state.location.lng}`;
+          });
+        }
+        let left = Number(state.settings.sosCountdown) || 5;
+        document.getElementById('sos-countdown-num').textContent = left;
+        clearInterval(sosCountdownInterval);
+        sosCountdownInterval = setInterval(() => {
+          left--;
+          document.getElementById('sos-countdown-num').textContent = Math.max(0, left);
+          if (left <= 0) {
+            clearInterval(sosCountdownInterval);
+            executeSosAlert();
+          }
+        }, 1000);
+      }
+
+      function cancelSosModal() {
+        clearInterval(sosCountdownInterval);
+        document.getElementById('modal-sos').classList.add('hidden');
+        showToast('SOS alert cancelled.', 'info');
+      }
+
+      async function executeSosAlert() {
+        clearInterval(sosCountdownInterval);
+        document.getElementById('modal-sos').classList.add('hidden');
+        const recipients = state.settings.primaryOnly
+          ? state.contacts.filter(c => c.isPrimary)
+          : state.contacts;
+        const payload = {
+          id: 'sos_' + Date.now(),
+          triggeredAt: new Date().toISOString(),
+          user: state.currentUser ? state.currentUser.name : 'User',
+          location: (state.settings.gpsInSos && state.location.granted) ? { lat: state.location.lat, lng: state.location.lng } : null,
+          recipients: recipients.map(c => `${c.name} (${c.phone})`),
+          mode: state.settings.webhookUrl ? 'webhook' : 'demo',
+          status: 'Simulated Demo Logged (No External SMS Sent)'
+        };
+
+        if (state.settings.webhookUrl) {
+          try {
+            const res = await fetch(state.settings.webhookUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            payload.status = res.ok ? 'Delivered via Configured Webhook' : `Webhook Failed (HTTP ${res.status})`;
+          } catch (err) {
+            payload.status = 'External Dispatch Failed (' + err.message + ')';
+          }
+        }
+
+        state.alerts.unshift(payload);
+        addNotification('SOS Alert Recorded', `${payload.status} • Recipients: ${payload.recipients.length}`, 'sos');
+        saveState();
+        renderAll();
+        showToast(payload.status, payload.mode === 'demo' ? 'warning' : 'info');
+      }
+
+      // LIVE SHARING
+      function startSharing() {
+        if (!state.location.granted) {
+          requestUserLocation(() => startSharing());
+          return;
+        }
+        const mins = Number(document.getElementById('live-duration').value) || 30;
+        const checked = Array.from(document.querySelectorAll('.live-contact-cb:checked')).map(el => el.value);
+        if (checked.length === 0) {
+          showToast('Select at least one trusted contact to share with.', 'warning');
+          return;
+        }
+        state.sharing = {
+          active: true,
+          endsAt: Date.now() + mins * 60000,
+          contactIds: checked
+        };
+        saveState();
+        addNotification('Live Location Sharing Started', `Sharing for ${mins} min with ${checked.length} contact(s) (in-app session).`, 'location');
+        runSharingTimer();
+        renderLiveSharing();
+        showToast(`Live location session started for ${mins} minutes.`, 'success');
+      }
+
+      function stopSharing(silent = false) {
+        clearInterval(sharingInterval);
+        const wasActive = state.sharing.active;
+        state.sharing = { active: false, endsAt: null, contactIds: [] };
+        saveState();
+        renderLiveSharing();
+        if (wasActive && !silent) {
+          addNotification('Live Location Sharing Stopped', 'Your location session has ended.', 'location');
+          showToast('Live location sharing stopped.', 'info');
+        }
+      }
+
+      function runSharingTimer() {
+        clearInterval(sharingInterval);
+        if (!state.sharing.active || !state.sharing.endsAt) return;
+        const tick = () => {
+          const diff = state.sharing.endsAt - Date.now();
+          if (diff <= 0) {
+            stopSharing(false);
+            return;
+          }
+          const m = Math.floor(diff / 60000);
+          const s = Math.floor((diff % 60000) / 1000);
+          const el = document.getElementById('live-countdown');
+          if (el) el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        };
+        tick();
+        sharingInterval = setInterval(tick, 1000);
+      }
+
+      // RENDERERS
+      function renderDashboard() {
+        if (!state.currentUser) return;
+        document.getElementById('dash-user-name').textContent = state.currentUser.name;
+        document.getElementById('header-user-name').textContent = state.currentUser.name.split(' ')[0];
+        document.getElementById('header-avatar').textContent = state.currentUser.name.charAt(0).toUpperCase();
+
+        const locBadge = document.getElementById('dash-loc-badge');
+        const locText = document.getElementById('dash-loc-text');
+        if (state.location.granted) {
+          locBadge.textContent = 'GPS Active';
+          locBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700';
+          locText.textContent = `Lat ${state.location.lat}, Lng ${state.location.lng} (±${state.location.accuracy}m)`;
+        } else {
+          locBadge.textContent = 'Not Granted';
+          locBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
+          locText.textContent = 'Location permission required to read your GPS coordinates.';
+        }
+
+        document.getElementById('dash-contacts-count').textContent = `${state.contacts.length} Contacts`;
+        const primary = state.contacts.find(c => c.isPrimary);
+        document.getElementById('dash-primary-contact').textContent = primary ? `Primary: ${primary.name} (${primary.relation})` : 'No primary emergency contact set.';
+
+        const jBadge = document.getElementById('dash-journey-badge');
+        const jText = document.getElementById('dash-journey-text');
+        if (state.activeJourney) {
+          const overdue = Date.now() > new Date(state.activeJourney.eta).getTime();
+          jBadge.textContent = overdue ? 'Overdue' : 'In Progress';
+          jBadge.className = overdue ? 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-700' : 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700';
+          jText.textContent = `${state.activeJourney.start} → ${state.activeJourney.dest}`;
+        } else {
+          jBadge.textContent = 'Idle';
+          jBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
+          jText.textContent = 'No active trip. Plan a monitored route with ETA alerts.';
+        }
+
+        const cBadge = document.getElementById('dash-checkin-badge');
+        const cText = document.getElementById('dash-checkin-text');
+        if (state.checkIn) {
+          const missed = Date.now() > state.checkIn.dueAt;
+          cBadge.textContent = missed ? 'Missed' : 'Scheduled';
+          cBadge.className = missed ? 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-700' : 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700';
+          cText.textContent = `${state.checkIn.note} • Due ${new Date(state.checkIn.dueAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        } else {
+          cBadge.textContent = 'None';
+          cBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
+          cText.textContent = 'No check-in scheduled right now.';
+        }
+
+        const actEl = document.getElementById('dash-activity-list');
+        if (state.notifications.length === 0) {
+          actEl.innerHTML = '<p class="text-xs text-slate-500">No recent activity yet.</p>';
+        } else {
+          actEl.innerHTML = state.notifications.slice(0, 6).map(n => `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/60 flex items-start justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold text-navy-900">${escapeHtml(n.title)}</p>
+                <p class="text-[11px] text-slate-600">${escapeHtml(n.body)}</p>
+              </div>
+              <span class="text-[10px] text-slate-400 shrink-0">${new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      function renderContacts() {
+        const grid = document.getElementById('contacts-grid');
+        if (state.contacts.length === 0) {
+          grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center border border-slate-200 text-xs text-slate-500">No trusted contacts yet. Add at least one emergency contact.</div>`;
+        } else {
+          grid.innerHTML = state.contacts.map(c => `
+            <div class="bg-white rounded-2xl p-5 shadow-sm border ${c.isPrimary ? 'border-sky-400 ring-2 ring-sky-500/15' : 'border-slate-200/70'} flex flex-col justify-between space-y-4">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-navy-900 to-sky-500 text-white font-bold flex items-center justify-center">${escapeHtml(c.name.charAt(0).toUpperCase())}</div>
+                  <div>
+                    <h4 class="font-bold text-sm text-navy-900">${escapeHtml(c.name)}</h4>
+                    <p class="text-xs text-slate-500">${escapeHtml(c.relation)} • ${escapeHtml(c.phone)}</p>
+                  </div>
+                </div>
+                ${c.isPrimary ? '<span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 text-[10px] font-extrabold">PRIMARY</span>' : ''}
+              </div>
+              <div class="flex flex-wrap gap-2 pt-1 border-t border-slate-100">
+                <a href="tel:${escapeHtml(c.phone)}" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold">Call</a>
+                ${!c.isPrimary ? `<button type="button" data-primary-id="${c.id}" class="btn-make-primary px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold">Set Primary</button>` : ''}
+                <button type="button" data-edit-id="${c.id}" class="btn-edit-contact px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 text-xs font-semibold">Edit</button>
+                <button type="button" data-del-id="${c.id}" class="btn-del-contact px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold">Delete</button>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        // Sync contact checkboxes in Journey & Live Sharing
+        const checkboxesHtml = (cls) => state.contacts.length === 0
+          ? '<p class="text-xs text-slate-500">Add trusted contacts first.</p>'
+          : state.contacts.map(c => `
+            <label class="flex items-center gap-2 text-xs text-navy-900 cursor-pointer">
+              <input type="checkbox" value="${c.id}" ${c.isPrimary ? 'checked' : ''} class="${cls} rounded text-sky-600" />
+              <span>${escapeHtml(c.name)} (${escapeHtml(c.relation)})</span>
+            </label>
+          `).join('');
+        document.getElementById('journey-contacts-select').innerHTML = checkboxesHtml('journey-contact-cb');
+        document.getElementById('live-contacts-select').innerHTML = checkboxesHtml('live-contact-cb');
+      }
+
+      function renderJourneys() {
+        const activeEl = document.getElementById('active-journey-card');
+        if (!state.activeJourney) {
+          activeEl.innerHTML = `<div class="text-center py-6 space-y-2"><p class="font-bold text-sm text-navy-900">No Active Safe Journey</p><p class="text-xs text-slate-500">Enter your start, destination, and expected arrival time to begin.</p></div>`;
+        } else {
+          const j = state.activeJourney;
+          const overdue = Date.now() > new Date(j.eta).getTime();
+          activeEl.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold ${overdue ? 'bg-red-100 text-red-700' : 'bg-sky-100 text-sky-700'}">${overdue ? 'OVERDUE — CHECK IN NEEDED' : 'JOURNEY IN PROGRESS'}</span>
+                <span class="text-xs text-slate-500">ETA: ${new Date(j.eta).toLocaleString([], { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' })}</span>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
+                <p><strong>From:</strong> ${escapeHtml(j.start)}</p>
+                <p><strong>To:</strong> ${escapeHtml(j.dest)}</p>
+                <p><strong>Contacts:</strong> ${escapeHtml(j.contactNames.join(', ') || 'None')}</p>
+              </div>
+              ${overdue ? `<div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center justify-between gap-2"><span>Expected arrival time has passed!</span><button type="button" id="btn-journey-notify" class="px-3 py-1.5 rounded-lg bg-red-600 text-white font-bold shrink-0">Notify Contacts (Demo)</button></div>` : ''}
+              <div class="flex flex-wrap gap-2.5">
+                <button type="button" id="btn-journey-safe" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">I'm Safe (Complete)</button>
+                <button type="button" id="btn-journey-share" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 font-semibold text-xs">Share Details</button>
+              </div>
+            </div>
+          `;
+        }
+
+        const pastEl = document.getElementById('past-journeys-list');
+        if (state.journeys.length === 0) {
+          pastEl.innerHTML = '<p class="text-xs text-slate-500">No completed journeys yet.</p>';
+        } else {
+          pastEl.innerHTML = state.journeys.slice(0, 5).map(j => `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs">
+              <div>
+                <p class="font-bold text-navy-900">${escapeHtml(j.start)} → ${escapeHtml(j.dest)}</p>
+                <p class="text-[11px] text-slate-500">Completed ${new Date(j.completedAt).toLocaleString()}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px]">SAFE</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      function renderCheckIn() {
+        const panel = document.getElementById('checkin-status-panel');
+        if (!state.checkIn) {
+          panel.innerHTML = `<div class="text-center py-8 space-y-2"><p class="font-bold text-sm text-navy-900">No Check-In Scheduled</p><p class="text-xs text-slate-500">Use the form to schedule an automatic safety check-in reminder.</p></div>`;
+          return;
+        }
+        const missed = Date.now() > state.checkIn.dueAt;
+        panel.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${missed ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">${missed ? 'CHECK-IN MISSED' : 'CHECK-IN ACTIVE'}</span>
+              <span class="text-xs text-slate-500">Due: ${new Date(state.checkIn.dueAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="text-xs text-slate-500">Activity</p>
+              <p class="font-bold text-navy-900 text-sm">${escapeHtml(state.checkIn.note)}</p>
+            </div>
+            ${missed ? `<div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center justify-between gap-2"><span>You missed this check-in!</span><button type="button" id="btn-checkin-notify" class="px-3 py-1.5 rounded-lg bg-red-600 text-white font-bold">Notify Contacts (Demo)</button></div>` : ''}
+            <div class="flex gap-2.5">
+              <button type="button" id="btn-checkin-safe" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">I'm Safe</button>
+              <button type="button" id="btn-checkin-cancel" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">Cancel</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderLiveSharing() {
+        const pill = document.getElementById('live-status-pill');
+        const box = document.getElementById('live-timer-box');
+        const btnStart = document.getElementById('btn-start-sharing');
+        const btnStop = document.getElementById('btn-stop-sharing');
+        if (state.sharing.active) {
+          pill.textContent = 'Sharing Active';
+          pill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
+          box.classList.remove('hidden');
+          document.getElementById('live-coords-readout').textContent = state.location.granted ? `GPS: ${state.location.lat}, ${state.location.lng}` : '';
+          btnStart.disabled = true;
+          btnStart.classList.add('opacity-50');
+          btnStop.disabled = false;
+          btnStop.className = 'flex-1 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm transition';
+        } else {
+          pill.textContent = 'Inactive';
+          pill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
+          box.classList.add('hidden');
+          btnStart.disabled = false;
+          btnStart.classList.remove('opacity-50');
+          btnStop.disabled = true;
+          btnStop.className = 'flex-1 py-3 rounded-xl bg-slate-200 text-slate-500 font-bold text-sm transition disabled:opacity-50';
+        }
+      }
+
+      function renderHistory() {
+        const list = document.getElementById('sos-history-list');
+        if (state.alerts.length === 0) {
+          list.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-slate-200 text-xs text-slate-500">No SOS alerts triggered yet.</div>`;
+          return;
+        }
+        list.innerHTML = state.alerts.map(a => `
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${a.status.includes('Delivered') ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${escapeHtml(a.status)}</span>
+                <span class="text-xs text-slate-400">${new Date(a.triggeredAt).toLocaleString()}</span>
+              </div>
+              <p class="text-xs font-semibold text-navy-900">Recipients: ${escapeHtml(a.recipients.join(', ') || 'None selected')}</p>
+              <p class="text-[11px] text-slate-500">${a.location ? `Coordinates: ${a.location.lat}, ${a.location.lng}` : 'Location not attached'}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderNotifications() {
+        const unread = state.notifications.filter(n => !n.read).length;
+        const badge = document.getElementById('notif-badge');
+        badge.textContent = unread;
+        badge.classList.toggle('hidden', unread === 0);
+
+        const list = document.getElementById('notifications-list');
+        if (state.notifications.length === 0) {
+          list.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">No notifications.</p>';
+          return;
+        }
+        list.innerHTML = state.notifications.map(n => `
+          <div class="p-3.5 rounded-xl border ${n.read ? 'bg-white border-slate-200' : 'bg-sky-50 border-sky-200'} space-y-1">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-bold text-navy-900">${escapeHtml(n.title)}</p>
+              <button type="button" data-toggle-notif="${n.id}" class="text-[10px] font-semibold text-sky-600 hover:underline shrink-0">${n.read ? 'Mark unread' : 'Mark read'}</button>
+            </div>
+            <p class="text-[11px] text-slate-600">${escapeHtml(n.body)}</p>
+            <p class="text-[10px] text-slate-400">${new Date(n.createdAt).toLocaleString()}</p>
+          </div>
+        `).join('');
+      }
+
+      function renderProfile() {
+        if (!state.currentUser) return;
+        document.getElementById('prof-name').value = state.currentUser.name;
+        document.getElementById('prof-phone').value = state.currentUser.phone;
+        document.getElementById('prof-email').value = state.currentUser.email;
+        document.getElementById('prof-countdown').value = String(state.settings.sosCountdown || 5);
+        document.getElementById('prof-webhook').value = state.settings.webhookUrl || '';
+        document.getElementById('set-gps-sos').checked = !!state.settings.gpsInSos;
+        document.getElementById('set-reminders').checked = !!state.settings.reminders;
+        document.getElementById('set-primary-only').checked = !!state.settings.primaryOnly;
+
+        const modePill = document.getElementById('header-mode-pill');
+        if (state.settings.webhookUrl) {
+          modePill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> External Webhook Configured';
+          modePill.className = 'text-[11px] font-semibold text-emerald-700 flex items-center gap-1';
+        } else {
+          modePill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span> Local Demo Mode (No SMS/Webhook Connected)';
+          modePill.className = 'text-[11px] font-semibold text-amber-700 flex items-center gap-1';
+        }
+      }
+
+      function renderAll() {
+        renderDashboard();
+        renderContacts();
+        renderJourneys();
+        renderCheckIn();
+        renderLiveSharing();
+        renderHistory();
+        renderNotifications();
+        renderProfile();
+        lucide.createIcons();
+      }
+
+      function syncAllUI() {
+        // Default ETA +30 mins
+        const etaInput = document.getElementById('journey-eta');
+        if (etaInput && !etaInput.value) {
+          const d = new Date(Date.now() + 30 * 60000);
+          etaInput.value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        }
+        renderAll();
+        if (state.sharing.active) runSharingTimer();
+      }
+
+      // EVENT LISTENERS
+      document.getElementById('tab-login').addEventListener('click', () => switchAuthTab('login'));
+      document.getElementById('tab-register').addEventListener('click', () => switchAuthTab('register'));
+      document.getElementById('tab-forgot').addEventListener('click', () => switchAuthTab('forgot'));
+      document.getElementById('link-to-forgot').addEventListener('click', () => switchAuthTab('forgot'));
+      document.getElementById('btn-demo-login').addEventListener('click', seedDemoUser);
+
+      function switchAuthTab(tab) {
+        ['login', 'register', 'forgot'].forEach(t => {
+          document.getElementById('form-' + t).classList.toggle('hidden', t !== tab);
+          const btn = document.getElementById('tab-' + t);
+          btn.classList.toggle('bg-white', t === tab);
+          btn.classList.toggle('text-navy-900', t === tab);
+          btn.classList.toggle('shadow-sm', t === tab);
+          btn.classList.toggle('text-slate-600', t !== tab);
+        });
+      }
+
+      document.getElementById('form-login').addEventListener('submit', e => {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value.trim().toLowerCase();
+        const pw = document.getElementById('login-password').value;
+        const user = state.users.find(u => u.email.toLowerCase() === email && u.password === pw);
+        if (!user) {
+          showToast('Invalid email or password. Try Quick Demo Login or Register.', 'error');
+          return;
+        }
+        state.currentUser = user;
+        saveState();
+        enterApp();
+        showToast('Welcome back, ' + user.name + '!', 'success');
+      });
+
+      document.getElementById('form-register').addEventListener('submit', e => {
+        e.preventDefault();
+        const email = document.getElementById('reg-email').value.trim().toLowerCase();
+        if (state.users.some(u => u.email.toLowerCase() === email)) {
+          showToast('An account with this email already exists.', 'warning');
+          return;
+        }
+        const user = {
+          id: 'u_' + Date.now(),
+          name: document.getElementById('reg-name').value.trim(),
+          phone: document.getElementById('reg-phone').value.trim(),
+          email,
+          password: document.getElementById('reg-password').value
+        };
+        state.settings.gpsInSos = document.getElementById('reg-pref-gps').checked;
+        state.settings.sosCountdown = Number(document.getElementById('reg-pref-countdown').value) || 5;
+        state.users.push(user);
+        state.currentUser = user;
+        saveState();
+        enterApp();
+        showToast('Account created! Welcome to SafeMe.', 'success');
+      });
+
+      document.getElementById('form-forgot').addEventListener('submit', e => {
+        e.preventDefault();
+        const email = document.getElementById('forgot-email').value.trim().toLowerCase();
+        const idx = state.users.findIndex(u => u.email.toLowerCase() === email);
+        if (idx === -1) {
+          showToast('No local account found with that email.', 'error');
+          return;
+        }
+        state.users[idx].password = document.getElementById('forgot-new-password').value;
+        saveState();
+        switchAuthTab('login');
+        showToast('Password updated! You can now sign in.', 'success');
+      });
+
+      document.addEventListener('click', e => {
+        const navBtn = e.target.closest('[data-nav]');
+        if (navBtn) switchView(navBtn.dataset.nav);
+
+        const catBtn = e.target.closest('[data-nearby-cat]');
+        if (catBtn) {
+          state.nearby.category = catBtn.dataset.nearbyCat;
+          document.querySelectorAll('.nearby-cat-btn').forEach(b => {
+            const active = b.dataset.nearbyCat === state.nearby.category;
+            b.className = active
+              ? 'nearby-cat-btn px-4 py-2 rounded-xl text-xs font-bold bg-navy-900 text-white transition'
+              : 'nearby-cat-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition';
+          });
+          renderNearbyPlaces();
+        }
+
+        if (e.target.closest('.btn-make-primary')) {
+          const id = e.target.closest('.btn-make-primary').dataset.primaryId;
+          state.contacts = state.contacts.map(c => ({ ...c, isPrimary: c.id === id }));
+          saveState();
+          renderAll();
+          showToast('Primary emergency contact updated.', 'success');
+        }
+        if (e.target.closest('.btn-del-contact')) {
+          const id = e.target.closest('.btn-del-contact').dataset.delId;
+          state.contacts = state.contacts.filter(c => c.id !== id);
+          saveState();
+          renderAll();
+          showToast('Contact removed.', 'info');
+        }
+        if (e.target.closest('.btn-edit-contact')) {
+          const id = e.target.closest('.btn-edit-contact').dataset.editId;
+          const c = state.contacts.find(x => x.id === id);
+          if (c) {
+            document.getElementById('modal-contact-title').textContent = 'Edit Trusted Contact';
+            document.getElementById('contact-edit-id').value = c.id;
+            document.getElementById('contact-name').value = c.name;
+            document.getElementById('contact-phone').value = c.phone;
+            document.getElementById('contact-relation').value = c.relation;
+            document.getElementById('contact-primary').checked = c.isPrimary;
+            document.getElementById('modal-contact').classList.remove('hidden');
+          }
+        }
+        if (e.target.closest('[data-toggle-notif]')) {
+          const id = e.target.closest('[data-toggle-notif]').dataset.toggleNotif;
+          const n = state.notifications.find(x => x.id === id);
+          if (n) n.read = !n.read;
+          saveState();
+          renderNotifications();
+        }
+        if (e.target.id === 'btn-journey-safe') {
+          if (state.activeJourney) {
+            state.journeys.unshift({ ...state.activeJourney, completedAt: new Date().toISOString() });
+            state.activeJourney = null;
+            addNotification('Safe Journey Completed', 'You marked yourself as safe.', 'journey');
+            saveState();
+            renderAll();
+            showToast("Marked as Safe! Journey completed.", 'success');
+          }
+        }
+        if (e.target.id === 'btn-journey-share') {
+          if (state.activeJourney) {
+            const txt = `SafeMe Journey: From ${state.activeJourney.start} to ${state.activeJourney.dest}, ETA: ${new Date(state.activeJourney.eta).toLocaleString()}`;
+            copyText(txt);
+          }
+        }
+        if (e.target.id === 'btn-journey-notify' || e.target.id === 'btn-checkin-notify') {
+          addNotification('Trusted Circle Notified (Demo)', 'Simulated overdue reminder logged locally.', 'sos');
+          showToast('Simulated notification logged for your Trusted Circle.', 'warning');
+        }
+        if (e.target.id === 'btn-checkin-safe') {
+          state.checkIn = null;
+          addNotification('Safety Check-In Confirmed', "You marked yourself safe.", 'checkin');
+          saveState();
+          renderAll();
+          showToast("Check-in confirmed: I'm Safe!", 'success');
+        }
+        if (e.target.id === 'btn-checkin-cancel') {
+          state.checkIn = null;
+          saveState();
+          renderAll();
+          showToast('Check-in cancelled.', 'info');
+        }
+      });
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!', 'success')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('Copied to clipboard!', 'success'); } catch (e) {}
+        ta.remove();
+      }
+
+      document.getElementById('dash-sos-btn').addEventListener('click', openSosModal);
+      document.getElementById('sidebar-sos-btn').addEventListener('click', openSosModal);
+      document.getElementById('btn-header-sos').addEventListener('click', openSosModal);
+      document.getElementById('btn-sos-cancel').addEventListener('click', cancelSosModal);
+      document.getElementById('btn-sos-send-now').addEventListener('click', executeSosAlert);
+
+      document.getElementById('dash-enable-loc-btn').addEventListener('click', () => requestUserLocation());
+      document.getElementById('btn-nearby-locate').addEventListener('click', () => {
+        requestUserLocation(loc => fetchNearbyFromOverpass(loc.lat, loc.lng));
+      });
+      document.getElementById('btn-nearby-refresh').addEventListener('click', () => {
+        if (!state.location.granted) requestUserLocation(loc => fetchNearbyFromOverpass(loc.lat, loc.lng));
+        else fetchNearbyFromOverpass(state.location.lat, state.location.lng);
+      });
+
+      document.getElementById('btn-start-sharing').addEventListener('click', startSharing);
+      document.getElementById('btn-stop-sharing').addEventListener('click', () => stopSharing(false));
+      document.getElementById('btn-copy-live-link').addEventListener('click', () => {
+        if (!state.location.granted) {
+          showToast('Enable GPS location first to copy your coordinates link.', 'warning');
+          return;
+        }
+        copyText(`https://www.google.com/maps?q=${state.location.lat},${state.location.lng}`);
+      });
+
+      document.getElementById('btn-add-contact-modal').addEventListener('click', () => {
+        document.getElementById('modal-contact-title').textContent = 'Add Trusted Contact';
+        document.getElementById('contact-edit-id').value = '';
+        document.getElementById('form-contact').reset();
+        document.getElementById('modal-contact').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-contact-modal').addEventListener('click', () => document.getElementById('modal-contact').classList.add('hidden'));
+
+      document.getElementById('form-contact').addEventListener('submit', e => {
+        e.preventDefault();
+        const editId = document.getElementById('contact-edit-id').value;
+        const isPrimary = document.getElementById('contact-primary').checked;
+        if (isPrimary) state.contacts = state.contacts.map(c => ({ ...c, isPrimary: false }));
+        const entry = {
+          id: editId || ('c_' + Date.now()),
+          name: document.getElementById('contact-name').value.trim(),
+          phone: document.getElementById('contact-phone').value.trim(),
+          relation: document.getElementById('contact-relation').value,
+          isPrimary
+        };
+        if (editId) state.contacts = state.contacts.map(c => c.id === editId ? entry : c);
+        else state.contacts.push(entry);
+        saveState();
+        document.getElementById('modal-contact').classList.add('hidden');
+        renderAll();
+        showToast('Trusted contact saved.', 'success');
+      });
+
+      document.getElementById('form-journey').addEventListener('submit', e => {
+        e.preventDefault();
+        const ids = Array.from(document.querySelectorAll('.journey-contact-cb:checked')).map(el => el.value);
+        const contactNames = state.contacts.filter(c => ids.includes(c.id)).map(c => c.name);
+        state.activeJourney = {
+          id: 'j_' + Date.now(),
+          start: document.getElementById('journey-start').value.trim(),
+          dest: document.getElementById('journey-dest').value.trim(),
+          eta: document.getElementById('journey-eta').value,
+          contactNames
+        };
+        saveState();
+        addNotification('Safe Journey Started', `${state.activeJourney.start} → ${state.activeJourney.dest}`, 'journey');
+        renderAll();
+        showToast('Safe Journey started!', 'success');
+      });
+
+      document.getElementById('form-checkin').addEventListener('submit', e => {
+        e.preventDefault();
+        const mins = Number(document.getElementById('checkin-minutes').value) || 15;
+        state.checkIn = {
+          id: 'chk_' + Date.now(),
+          note: document.getElementById('checkin-note').value.trim(),
+          dueAt: Date.now() + mins * 60000
+        };
+        saveState();
+        addNotification('Safety Check-In Scheduled', `${state.checkIn.note} in ${mins} min.`, 'checkin');
+        renderAll();
+        showToast(`Check-in scheduled for ${mins} min from now.`, 'success');
+      });
+
+      document.getElementById('form-profile').addEventListener('submit', e => {
+        e.preventDefault();
+        if (!state.currentUser) return;
+        state.currentUser.name = document.getElementById('prof-name').value.trim();
+        state.currentUser.phone = document.getElementById('prof-phone').value.trim();
+        state.settings.sosCountdown = Number(document.getElementById('prof-countdown').value) || 5;
+        state.settings.webhookUrl = document.getElementById('prof-webhook').value.trim();
+        state.settings.gpsInSos = document.getElementById('set-gps-sos').checked;
+        state.settings.reminders = document.getElementById('set-reminders').checked;
+        state.settings.primaryOnly = document.getElementById('set-primary-only').checked;
+        saveState();
+        renderAll();
+        showToast('Profile & preferences saved.', 'success');
+      });
+
+      document.getElementById('btn-clear-history').addEventListener('click', () => {
+        state.alerts = [];
+        saveState();
+        renderHistory();
+        showToast('Alert history cleared.', 'info');
+      });
+
+      document.getElementById('btn-open-notifications').addEventListener('click', () => document.getElementById('modal-notifications').classList.remove('hidden'));
+      document.getElementById('btn-close-notifications').addEventListener('click', () => document.getElementById('modal-notifications').classList.add('hidden'));
+      document.getElementById('btn-mark-all-read').addEventListener('click', () => {
+        state.notifications = state.notifications.map(n => ({ ...n, read: true }));
+        saveState();
+        renderNotifications();
+      });
+
+      document.getElementById('btn-supabase-schema').addEventListener('click', () => document.getElementById('modal-schema').classList.remove('hidden'));
+      document.getElementById('btn-close-schema').addEventListener('click', () => document.getElementById('modal-schema').classList.add('hidden'));
+      document.getElementById('btn-copy-schema').addEventListener('click', () => copyText(document.getElementById('supabase-sql-code').textContent));
+      document.getElementById('btn-download-schema').addEventListener('click', () => {
+        const blob = new Blob([document.getElementById('supabase-sql-code').textContent], { type: 'text/sql' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'safeme_supabase_schema.sql';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('Downloaded safeme_supabase_schema.sql', 'success');
+      });
+      document.getElementById('btn-privacy-policy').addEventListener('click', () => document.getElementById('modal-privacy').classList.remove('hidden'));
+      document.getElementById('btn-close-privacy').addEventListener('click', () => document.getElementById('modal-privacy').classList.add('hidden'));
+      document.getElementById('btn-accept-privacy').addEventListener('click', () => document.getElementById('modal-privacy').classList.add('hidden'));
+      document.getElementById('btn-logout').addEventListener('click', logout);
+
+      // Periodic overdue check for Journey & Check-In
+      setInterval(() => {
+        if (!state.currentUser) return;
+        if (state.activeJourney || state.checkIn) {
+          renderDashboard();
+          if (currentView === 'journey') renderJourneys();
+          if (currentView === 'checkin') renderCheckIn();
+        }
+      }, 15000);
+
+      loadState();
+      lucide.createIcons();
+      if (state.currentUser) {
+        enterApp();
+      }
+    })();
+  </script>
+</body>
+</html>
